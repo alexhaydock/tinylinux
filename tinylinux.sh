@@ -142,6 +142,11 @@ $CONFIG --enable NETLINK_DIAG
 # VirtIO serial console
 $CONFIG --enable VIRTIO_CONSOLE
 
+# KVM PTP clock
+$CONFIG --enable POSIX_TIMERS
+$CONFIG --enable PTP_1588_CLOCK
+$CONFIG --enable PTP_1588_CLOCK_KVM
+
 # Special filesystems
 # (but no actual filesystems since this kernel
 # is optimised for booting an initramfs into RAM
