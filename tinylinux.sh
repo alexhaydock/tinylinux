@@ -116,6 +116,9 @@ $CONFIG --enable AIO
 # (presumably others do too)
 $CONFIG --enable FUTEX
 
+# chrony needs SECCOMP
+$CONFIG --enable SECCOMP
+
 # We don't need IPv6 SIT tunelling support
 # Not sure why it automatically enables itself but it leaves us with a sit0
 # interface doing nothing
