@@ -145,10 +145,10 @@ $CONFIG --enable NETLINK_DIAG
 # VirtIO serial console
 $CONFIG --enable VIRTIO_CONSOLE
 
-# KVM PTP clock
+# Chrony/NTP clock requirements
 $CONFIG --enable POSIX_TIMERS
-$CONFIG --enable PTP_1588_CLOCK
-$CONFIG --enable PTP_1588_CLOCK_KVM
+$CONFIG --enable HIGH_RES_TIMERS
+$CONFIG --enable ADJTIMEX
 
 # Special filesystems
 # (but no actual filesystems since this kernel
