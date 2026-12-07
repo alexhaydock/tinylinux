@@ -187,6 +187,14 @@ default() {
     # Enable file locking support
     # Otherwise we fail during boot with `Call to flock failed: Function not implemented
     $CONFIG --enable FILE_LOCKING
+
+    # Disable some other features that make no sense for a VM
+    $CONFIG --disable ACPI_BATTERY
+    $CONFIG --disable ACPI_THERMAL
+    $CONFIG --disable CPU_FREQ
+    $CONFIG --disable INPUT_MOUSE
+    $CONFIG --disable WIRELESS
+    $CONFIG --disable WLAN
 }
 
 snp() {
@@ -205,14 +213,6 @@ snp() {
     # Page Attribute Tables are required for SEV-SNP support
     $CONFIG --enable MTRR # Dependency of X86_PAT
     $CONFIG --enable X86_PAT
-
-    # Disable some other features that make no sense for a VM
-    $CONFIG --disable ACPI_BATTERY
-    $CONFIG --disable ACPI_THERMAL
-    $CONFIG --disable CPU_FREQ
-    $CONFIG --disable INPUT_MOUSE
-    $CONFIG --disable WIRELESS
-    $CONFIG --disable WLAN
 }
 
 router() {
