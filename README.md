@@ -17,8 +17,22 @@ The use of `scripts/config` makes documentation easier since this script represe
 2. Copy `tinylinux.sh` into the directory and run it
 3. Use the `.config` however you wish to build your kernel
 
+Default config:
+```sh
+./tinylinux.sh
+```
+
+SEV-SNP support:
+```sh
+./tinylinux.sh snp
+```
+
+Router support (for [pinewall-kernel](https://github.com/alexhaydock/pinewall-kernel)):
+```sh
+./tinylinux.sh router
+```
+
 ## Tuning and editing
 To tune this, edit the script.
 
 It might be helpful to use `make menuconfig` and use the `/` operator to search for the name of any config toggles you might wish to toggle. It's important to ensure that anything marked as a `Dependency` is satisfied otherwise the `scripts/config` approach might not result in flags being enabled in the final `.config` file.
-

@@ -2,234 +2,282 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Start with the smallest possible configuration.
-make ARCH=x86 tinyconfig
+default() {
+    # Start with the smallest possible configuration.
+    make ARCH=x86 tinyconfig
 
-CONFIG=scripts/config
+    CONFIG=scripts/config
 
-# Enable basic kernel functionality
-$CONFIG --enable 64BIT
-$CONFIG --enable PRINTK
-$CONFIG --enable BINFMT_ELF
-$CONFIG --enable SMP
-$CONFIG --enable ACPI
-$CONFIG --enable MULTIUSER
-$CONFIG --enable SYSVIPC
+    # Enable basic kernel functionality
+    $CONFIG --enable 64BIT
+    $CONFIG --enable ACPI
+    $CONFIG --enable BINFMT_ELF
+    $CONFIG --enable MULTIUSER
+    $CONFIG --enable PRINTK
+    $CONFIG --enable SMP
+    $CONFIG --enable SYSVIPC
 
-# Disable modules
-$CONFIG --disable MODULES
-$CONFIG --disable MODULE_SIG_ALL
+    # Walk back some of the more aggressive minimisation from tinyconfig
+    $CONFIG --disable CC_OPTIMIZE_FOR_SIZE
+    $CONFIG --disable SLUB_TINY
+    $CONFIG --enable CC_OPTIMIZE_FOR_PERFORMANCE
 
-# Kernel identity
-$CONFIG --set-str LOCALVERSION "-pinewall"
-$CONFIG --set-str DEFAULT_HOSTNAME "pinewall"
+    # Disable modules
+    $CONFIG --disable MODULES
+    $CONFIG --disable MODULE_SIG_ALL
 
-# Enable kernel support for running scripts using shebangs
-# (very important to Alpine/OpenRC)
-$CONFIG --enable BINFMT_SCRIPT
+    # Kernel identity
+    $CONFIG --set-str DEFAULT_HOSTNAME "pinewall"
+    $CONFIG --set-str LOCALVERSION "-pinewall"
 
-# Set supported CPUs to 16
-$CONFIG --set-val NR_CPUS 16
+    # Enable kernel support for running scripts using shebangs
+    # (very important to Alpine/OpenRC)
+    $CONFIG --enable BINFMT_SCRIPT
 
-# Enable PCI support (required by VirtIO PCI)
-$CONFIG --enable PCI
-$CONFIG --enable PCI_MSI
+    # Set supported CPUs to 256 (value from linux-virt)
+    $CONFIG --set-val NR_CPUS 256
 
-# Enable UNIX sockets
-$CONFIG --enable UNIX
+    # Enable PCI support (required by VirtIO PCI)
+    $CONFIG --enable PCI
+    $CONFIG --enable PCI_MSI
 
-# Enable serial console as our sole output (no VGA or similar)
-$CONFIG --enable TTY
-$CONFIG --enable SERIAL_CORE
-$CONFIG --enable SERIAL_8250
-$CONFIG --enable SERIAL_8250_CONSOLE
-$CONFIG --enable SERIAL_EARLYCON
+    # Enable UNIX sockets
+    $CONFIG --enable UNIX
 
-# Enable logging so we don't end up with a single serial console
-# spammed with output like scheduled cron runs etc
-$CONFIG --enable PRINTK_TIME
-$CONFIG --enable PRINTK_CALLER
+    # Enable serial console as our sole output (no VGA or similar)
+    $CONFIG --enable SERIAL_8250
+    $CONFIG --enable SERIAL_8250_CONSOLE
+    $CONFIG --enable SERIAL_CORE
+    $CONFIG --enable SERIAL_EARLYCON
+    $CONFIG --enable TTY
 
-# Enable VirtIO
-$CONFIG --enable VIRTIO
-$CONFIG --enable VIRTIO_RING
-$CONFIG --enable VIRTIO_MENU # dependency of VIRTIO_PCI
-$CONFIG --enable VIRTIO_PCI
+    # Enable logging so we don't end up with a single serial console
+    # spammed with output like scheduled cron runs etc
+    $CONFIG --enable PRINTK_CALLER
+    $CONFIG --enable PRINTK_TIME
 
-# General networking enablement
-$CONFIG --enable NET
-$CONFIG --enable NETDEVICES
-$CONFIG --enable ETHERNET
-$CONFIG --enable INET
-$CONFIG --enable VIRTIO_NET
+    # Enable VirtIO
+    $CONFIG --enable VIRTIO
+    $CONFIG --enable VIRTIO_MENU # dependency of VIRTIO_PCI
+    $CONFIG --enable VIRTIO_PCI
+    $CONFIG --enable VIRTIO_RING
 
-# PPPoE for router
-$CONFIG --enable PPP
-$CONFIG --enable PPPOE
+    # General networking enablement
+    $CONFIG --enable ETHERNET
+    $CONFIG --enable INET
+    $CONFIG --enable NET
+    $CONFIG --enable NETDEVICES
+    $CONFIG --enable VIRTIO_NET
 
-# Enable traditional packet filtering (Classic BPF)
-# so that tcpdump works (but we don't need eBPF)
-$CONFIG --enable PACKET
-$CONFIG --enable FILTER
+    # Enable traditional packet filtering (Classic BPF)
+    # so that tcpdump works (but we don't need eBPF)
+    $CONFIG --enable FILTER
+    $CONFIG --enable PACKET
 
-# Other networking requirements
-$CONFIG --enable SYN_COOKIES
+    # Other networking requirements
+    $CONFIG --enable SYN_COOKIES
 
-# Enable nftables (disable all these if nftables not required)
-$CONFIG --enable NETFILTER
-$CONFIG --enable NETFILTER_ADVANCED
-$CONFIG --enable NF_TABLES
-$CONFIG --enable NF_TABLES_INET
-$CONFIG --enable NF_TABLES_IPV4
-$CONFIG --enable NF_TABLES_IPV6
-$CONFIG --enable NF_CONNTRACK
-$CONFIG --enable NF_NAT
-$CONFIG --enable NFT_CT
-$CONFIG --enable NFT_COUNTER
-$CONFIG --enable NFT_LOG
-$CONFIG --enable NFT_REJECT
-$CONFIG --enable NFT_NAT
-$CONFIG --enable NFT_MASQ
+    # Enable a bunch of notification interfaces
+    # tcpdump needs EVENTFD in particular
+    $CONFIG --enable EPOLL
+    $CONFIG --enable EVENTFD
+    $CONFIG --enable SIGNALFD
+    $CONFIG --enable TIMERFD
 
-# FIB expressions
-$CONFIG --enable NFT_FIB
-$CONFIG --enable NFT_FIB_IPV4
-$CONFIG --enable NFT_FIB_IPV6
-$CONFIG --enable NFT_FIB_INET
+    # Enable asynchronous IO
+    $CONFIG --enable AIO
 
-# Netfilter logging
-$CONFIG --enable NFT_LOG
-$CONFIG --enable NETFILTER_NETLINK
-$CONFIG --enable NETFILTER_NETLINK_LOG
+    # corerad definitely needs FUTEX enabled
+    # (presumably others do too)
+    $CONFIG --enable FUTEX
 
-# Enable a bunch of notification interfaces
-# tcpdump needs EVENTFD in particular
-$CONFIG --enable EVENTFD
-$CONFIG --enable EPOLL
-$CONFIG --enable SIGNALFD
-$CONFIG --enable TIMERFD
+    # chrony needs SECCOMP
+    $CONFIG --enable SECCOMP
 
-# Enable asynchronous IO
-$CONFIG --enable AIO
+    # We don't need IPv6 SIT tunelling support
+    # Not sure why it automatically enables itself but it leaves us with a sit0
+    # interface doing nothing
+    $CONFIG --disable IPV6_SIT
 
-# corerad definitely needs FUTEX enabled
-# (presumably others do too)
-$CONFIG --enable FUTEX
+    # Traffic control
+    $CONFIG --enable NET_CLS
+    $CONFIG --enable NET_SCHED
 
-# chrony needs SECCOMP
-$CONFIG --enable SECCOMP
+    # Set fq_codel as the default scheduler
+    $CONFIG --enable DEFAULT_FQ_CODEL
+    $CONFIG --enable NET_SCH_DEFAULT
+    $CONFIG --enable NET_SCH_FQ_CODEL
 
-# We don't need IPv6 SIT tunelling support
-# Not sure why it automatically enables itself but it leaves us with a sit0
-# interface doing nothing
-$CONFIG --disable IPV6_SIT
+    # Enable netlink socket monitoring interface
+    $CONFIG --enable NETLINK_DIAG
 
-# WireGuard support
-$CONFIG --enable WIREGUARD
+    # VirtIO serial console
+    $CONFIG --enable VIRTIO_CONSOLE
 
-# VLAN support
-$CONFIG --enable VLAN_8021Q
+    # Chrony/NTP clock requirements
+    $CONFIG --enable ADJTIMEX
+    $CONFIG --enable HIGH_RES_TIMERS
+    $CONFIG --enable POSIX_TIMERS
 
-# Traffic control
-$CONFIG --enable NET_CLS
-$CONFIG --enable NET_SCHED
+    # Special filesystems
+    # (but no actual filesystems since this kernel
+    # is optimised for booting an initramfs into RAM
+    # and not mounting any block device filesystems)
+    $CONFIG --enable DEVTMPFS
+    $CONFIG --enable DEVTMPFS_MOUNT
+    $CONFIG --enable PROC_FS
+    $CONFIG --enable SYSFS
+    $CONFIG --enable TMPFS
 
-# Set fq_codel as the default scheduler
-$CONFIG --enable NET_SCH_FQ_CODEL
-$CONFIG --enable NET_SCH_DEFAULT
-$CONFIG --enable DEFAULT_FQ_CODEL
+    # EFI
+    $CONFIG --enable EFI
+    $CONFIG --enable EFI_STUB
+    $CONFIG --enable EFIVAR_FS
 
-# Enable netlink socket monitoring interface
-$CONFIG --enable NETLINK_DIAG
+    # Enable zstd compressed initramfs embedded into UKI
+    $CONFIG --enable BLK_DEV_INITRD
+    $CONFIG --enable RD_ZSTD
+    $CONFIG --set-str INITRAMFS_SOURCE ""
 
-# VirtIO serial console
-$CONFIG --enable VIRTIO_CONSOLE
+    # Enable KVM guest support
+    $CONFIG --enable HYPERVISOR_GUEST
+    $CONFIG --enable KVM_GUEST
+    $CONFIG --enable PARAVIRT
+    $CONFIG --enable PARAVIRT_SPINLOCKS
 
-# Chrony/NTP clock requirements
-$CONFIG --enable POSIX_TIMERS
-$CONFIG --enable HIGH_RES_TIMERS
-$CONFIG --enable ADJTIMEX
+    # Secure Boot and integrity settings 
+    $CONFIG --enable INTEGRITY
+    $CONFIG --enable INTEGRITY_ASYMMETRIC_KEYS
+    $CONFIG --enable INTEGRITY_PLATFORM_KEYRING
+    $CONFIG --enable INTEGRITY_SIGNATURE
+    $CONFIG --enable SECONDARY_TRUSTED_KEYRING
+    $CONFIG --enable SECURITY
+    $CONFIG --enable SECURITY_LOCKDOWN_LSM
+    $CONFIG --enable SECURITY_LOCKDOWN_LSM_EARLY
+    $CONFIG --enable SYSTEM_TRUSTED_KEYRING
 
-# Special filesystems
-# (but no actual filesystems since this kernel
-# is optimised for booting an initramfs into RAM
-# and not mounting any block device filesystems)
-$CONFIG --enable DEVTMPFS
-$CONFIG --enable DEVTMPFS_MOUNT
-$CONFIG --enable PROC_FS
-$CONFIG --enable SYSFS
-$CONFIG --enable TMPFS
+    # Security options
+    $CONFIG --enable CPU_MITIGATIONS
+    $CONFIG --enable FORTIFY_SOURCE
+    $CONFIG --enable HARDENED_USERCOPY
+    $CONFIG --enable STACKPROTECTOR
 
-# EFI
-$CONFIG --enable EFI
-$CONFIG --enable EFI_STUB
-$CONFIG --enable EFIVAR_FS
+    # QEMU RTC devices
+    $CONFIG --enable RTC_CLASS
+    $CONFIG --enable RTC_DRV_CMOS
+    $CONFIG --enable RTC_LIB
+    $CONFIG --enable RTC_MC146818_LIB
 
-# Enable zstd compressed initramfs embedded into UKI
-$CONFIG --enable BLK_DEV_INITRD
-$CONFIG --set-str INITRAMFS_SOURCE ""
-$CONFIG --enable RD_ZSTD
+    # Set system clock from hardware RTC
+    $CONFIG --enable RTC_HCTOSYS
+    $CONFIG --set-str RTC_HCTOSYS_DEVICE "rtc0"
 
-# Enable KVM guest support
-$CONFIG --enable HYPERVISOR_GUEST
-$CONFIG --enable PARAVIRT
-$CONFIG --enable KVM_GUEST
-$CONFIG --enable PARAVIRT_SPINLOCKS
+    # RTC interfaces
+    $CONFIG --enable RTC_INTF_DEV
+    $CONFIG --enable RTC_INTF_PROC
+    $CONFIG --enable RTC_INTF_SYSFS
 
-# Secure Boot and integrity settings 
-$CONFIG --enable SECURITY
-$CONFIG --enable SECURITY_LOCKDOWN_LSM
-$CONFIG --enable SECURITY_LOCKDOWN_LSM_EARLY
-$CONFIG --enable INTEGRITY
-$CONFIG --enable INTEGRITY_SIGNATURE
-$CONFIG --enable INTEGRITY_ASYMMETRIC_KEYS
-$CONFIG --enable SYSTEM_TRUSTED_KEYRING
-$CONFIG --enable SECONDARY_TRUSTED_KEYRING
-$CONFIG --enable INTEGRITY_PLATFORM_KEYRING
+    # Reproducible build config
+    $CONFIG --disable DEBUG_EFI # Avoid debug information containing absolute paths
+    $CONFIG --disable DEBUG_INFO # Avoid debug information containing absolute paths
+    $CONFIG --disable IKHEADERS # Don't embed kernel headers and their timestamps
+    $CONFIG --disable LOCALVERSION_AUTO # Avoid random build-specific version suffixes.
+    $CONFIG --set-str BUILD_SALT "" # No build salt unless deliberately required.
 
-# Security options
-$CONFIG --enable STACKPROTECTOR
-$CONFIG --enable HARDENED_USERCOPY
-$CONFIG --enable FORTIFY_SOURCE
-$CONFIG --enable CPU_MITIGATIONS
+    # Enable file locking support
+    # Otherwise we fail during boot with `Call to flock failed: Function not implemented
+    $CONFIG --enable FILE_LOCKING
+}
 
-# QEMU RTC devices
-$CONFIG --enable RTC_CLASS
-$CONFIG --enable RTC_LIB
-$CONFIG --enable RTC_MC146818_LIB
-$CONFIG --enable RTC_DRV_CMOS
+snp() {
+    # Add SEV-SNP support
+    $CONFIG --enable AMD_MEM_ENCRYPT
+    $CONFIG --enable CONFIGFS_FS
+    $CONFIG --enable SEV_GUEST
+    $CONFIG --enable TSM_REPORTS
+    $CONFIG --enable VIRT_DRIVERS # Needed by SEV_GUEST
+    $CONFIG --enable X86_MSR
 
-# Set system clock from hardware RTC
-$CONFIG --enable RTC_HCTOSYS
-$CONFIG --set-str RTC_HCTOSYS_DEVICE "rtc0"
+    # Enable SNP secret injection
+    $CONFIG --enable EFI_COCO_SECRET
+    $CONFIG --enable EFI_SECRET
 
-# RTC interfaces
-$CONFIG --enable RTC_INTF_SYSFS
-$CONFIG --enable RTC_INTF_PROC
-$CONFIG --enable RTC_INTF_DEV
+    # Page Attribute Tables are required for SEV-SNP support
+    $CONFIG --enable MTRR # Dependency of X86_PAT
+    $CONFIG --enable X86_PAT
 
-# Reproducible build config
-$CONFIG --disable IKHEADERS # Don't embed kernel headers and their timestamps
-$CONFIG --disable LOCALVERSION_AUTO # Avoid random build-specific version suffixes.
-$CONFIG --set-str BUILD_SALT "" # No build salt unless deliberately required.
-$CONFIG --disable DEBUG_INFO # Avoid debug information containing absolute paths
-$CONFIG --disable DEBUG_EFI # Avoid debug information containing absolute paths
+    # Disable some other features that make no sense for a VM
+    $CONFIG --disable ACPI_BATTERY
+    $CONFIG --disable ACPI_THERMAL
+    $CONFIG --disable CPU_FREQ
+    $CONFIG --disable INPUT_MOUSE
+    $CONFIG --disable WIRELESS
+    $CONFIG --disable WLAN
+}
 
-# Enable file locking support
-# Otherwise we fail during boot with `Call to flock failed: Function not implemented
-$CONFIG --enable FILE_LOCKING
+router() {
+    # PPPoE for router
+    $CONFIG --enable PPP
+    $CONFIG --enable PPPOE
 
-# Disable WLAN
-# I have no idea why this gets enabled by default
-# but maybe NET or NETDEVICES or something pulls it in
-$CONFIG --disable WLAN
+    # Enable nftables
+    $CONFIG --enable NETFILTER
+    $CONFIG --enable NETFILTER_ADVANCED
+    $CONFIG --enable NF_CONNTRACK
+    $CONFIG --enable NF_NAT
+    $CONFIG --enable NF_TABLES
+    $CONFIG --enable NF_TABLES_INET
+    $CONFIG --enable NF_TABLES_IPV4
+    $CONFIG --enable NF_TABLES_IPV6
+    $CONFIG --enable NFT_COUNTER
+    $CONFIG --enable NFT_CT
+    $CONFIG --enable NFT_LOG
+    $CONFIG --enable NFT_MASQ
+    $CONFIG --enable NFT_NAT
+    $CONFIG --enable NFT_REJECT
 
-# Disable mouse input
-$CONFIG --disable INPUT_MOUSE
+    # Netfilter FIB expressions
+    $CONFIG --enable NFT_FIB
+    $CONFIG --enable NFT_FIB_INET
+    $CONFIG --enable NFT_FIB_IPV4
+    $CONFIG --enable NFT_FIB_IPV6
 
-# Run olddefconfig to resolve dependencies for any of the settings
-# we set above (generates a build-ready config)
-make ARCH=x86 olddefconfig
+    # Netfilter logging
+    $CONFIG --enable NETFILTER_NETLINK
+    $CONFIG --enable NETFILTER_NETLINK_LOG
+    $CONFIG --enable NFT_LOG
 
-echo "Configuration generated successfully."
+    # VLAN support
+    $CONFIG --enable VLAN_8021Q
 
+    # WireGuard support
+    $CONFIG --enable WIREGUARD
+}
+
+finish() {
+    # Run olddefconfig to resolve dependencies for any of the settings
+    # we set above (generates a build-ready config)
+    make ARCH=x86 olddefconfig
+
+    echo "Configuration generated successfully."
+}
+
+case "$1" in
+    snp)
+        echo "Generating SEV-SNP supporting kernel config..."
+        default
+        snp
+        finish
+        ;;
+    router)
+        echo "Generating router-optimised kernel config..."
+        default
+        router
+        finish
+        ;;
+    *)
+        echo "Generating default kernel config..."
+        default
+        finish
+        ;;
+esac
