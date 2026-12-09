@@ -45,6 +45,7 @@ default() {
     $CONFIG --enable UNIX
 
     # Enable serial console as our sole output (no VGA or similar)
+    # We do not enable VIRTIO_CONSOLE here to reduce attack surface
     $CONFIG --enable SERIAL_8250
     $CONFIG --enable SERIAL_8250_CONSOLE
     $CONFIG --enable SERIAL_CORE
@@ -110,9 +111,6 @@ default() {
 
     # Enable netlink socket monitoring interface
     $CONFIG --enable NETLINK_DIAG
-
-    # VirtIO serial console
-    $CONFIG --enable VIRTIO_CONSOLE
 
     # Chrony/NTP clock requirements
     $CONFIG --enable ADJTIMEX
