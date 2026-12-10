@@ -25,10 +25,6 @@ default() {
     $CONFIG --disable MODULES
     $CONFIG --disable MODULE_SIG_ALL
 
-    # Kernel identity
-    $CONFIG --set-str DEFAULT_HOSTNAME "pinewall"
-    $CONFIG --set-str LOCALVERSION "-pinewall"
-
     # Enable kernel support for running scripts using shebangs
     # (very important to Alpine/OpenRC)
     $CONFIG --enable BINFMT_SCRIPT
@@ -180,6 +176,10 @@ default() {
 }
 
 snp() {
+    # Kernel identity
+    $CONFIG --set-str DEFAULT_HOSTNAME "emeraldonion"
+    $CONFIG --set-str LOCALVERSION "-emeraldonion"
+
     # Add SEV-SNP support
     $CONFIG --enable AMD_MEM_ENCRYPT
     $CONFIG --enable CONFIGFS_FS
@@ -198,6 +198,10 @@ snp() {
 }
 
 router() {
+    # Kernel identity
+    $CONFIG --set-str DEFAULT_HOSTNAME "pinewall"
+    $CONFIG --set-str LOCALVERSION "-pinewall"
+
     # PPPoE for router
     $CONFIG --enable PPP
     $CONFIG --enable PPPOE
