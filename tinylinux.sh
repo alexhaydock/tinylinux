@@ -159,21 +159,6 @@ default() {
     $CONFIG --enable HARDENED_USERCOPY
     $CONFIG --enable STACKPROTECTOR
 
-    # QEMU RTC devices
-    $CONFIG --enable RTC_CLASS
-    $CONFIG --enable RTC_DRV_CMOS
-    $CONFIG --enable RTC_LIB
-    $CONFIG --enable RTC_MC146818_LIB
-
-    # Set system clock from hardware RTC
-    $CONFIG --enable RTC_HCTOSYS
-    $CONFIG --set-str RTC_HCTOSYS_DEVICE "rtc0"
-
-    # RTC interfaces
-    $CONFIG --enable RTC_INTF_DEV
-    $CONFIG --enable RTC_INTF_PROC
-    $CONFIG --enable RTC_INTF_SYSFS
-
     # Reproducible build config
     $CONFIG --disable DEBUG_EFI # Avoid debug information containing absolute paths
     $CONFIG --disable DEBUG_INFO # Avoid debug information containing absolute paths
