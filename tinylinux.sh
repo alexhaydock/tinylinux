@@ -59,6 +59,7 @@ default() {
     # Enable VirtIO
     $CONFIG --enable VIRTIO
     $CONFIG --enable VIRTIO_MENU # dependency of VIRTIO_PCI
+    $CONFIG --enable VIRTIO_NET
     $CONFIG --enable VIRTIO_PCI
     $CONFIG --enable VIRTIO_RING
 
@@ -67,7 +68,6 @@ default() {
     $CONFIG --enable INET
     $CONFIG --enable NET
     $CONFIG --enable NETDEVICES
-    $CONFIG --enable VIRTIO_NET
 
     # Enable traditional packet filtering (Classic BPF)
     # so that tcpdump works (but we don't need eBPF)
