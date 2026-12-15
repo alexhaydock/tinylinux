@@ -107,7 +107,7 @@ default() {
     # Enable netlink socket monitoring interface
     $CONFIG --enable NETLINK_DIAG
 
-    # Chrony/NTP clock requirements
+    # NTP clock setting requirements
     $CONFIG --enable ADJTIMEX
     $CONFIG --enable HIGH_RES_TIMERS
     $CONFIG --enable POSIX_TIMERS
@@ -156,14 +156,14 @@ default() {
     $CONFIG --enable STACKPROTECTOR
 
     # Reproducible build config
-    $CONFIG --disable DEBUG_EFI # Avoid debug information containing absolute paths
-    $CONFIG --disable DEBUG_INFO # Avoid debug information containing absolute paths
-    $CONFIG --disable IKHEADERS # Don't embed kernel headers and their timestamps
-    $CONFIG --disable LOCALVERSION_AUTO # Avoid random build-specific version suffixes.
-    $CONFIG --set-str BUILD_SALT "" # No build salt unless deliberately required.
+    $CONFIG --disable DEBUG_EFI          # Avoid debug information containing absolute paths
+    $CONFIG --disable DEBUG_INFO         # Avoid debug information containing absolute paths
+    $CONFIG --disable IKHEADERS          # Don't embed kernel headers and their timestamps
+    $CONFIG --disable LOCALVERSION_AUTO  # Avoid random build-specific version suffixes
+    $CONFIG --set-str BUILD_SALT ""      # No build salt unless deliberately required
 
-    # Enable file locking support
-    # Otherwise we fail during boot with `Call to flock failed: Function not implemented
+    # Enable file locking support, otherwise we fail during
+    # boot with: `Call to flock failed: Function not implemented`
     $CONFIG --enable FILE_LOCKING
 
     # Disable some other features that make no sense for a VM
