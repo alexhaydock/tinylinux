@@ -87,9 +87,6 @@ default() {
     # (presumably others do too)
     $CONFIG --enable FUTEX
 
-    # chrony needs SECCOMP
-    $CONFIG --enable SECCOMP
-
     # We don't need IPv6 SIT tunelling support
     # Not sure why it automatically enables itself but it leaves us with a sit0
     # interface doing nothing
@@ -166,11 +163,44 @@ default() {
     # boot with: `Call to flock failed: Function not implemented`
     $CONFIG --enable FILE_LOCKING
 
+    # Disable a bunch of features for security that just
+    # consist of attack surface in our application
+    $CONFIG --disable ATA
+    $CONFIG --disable BPF_SYSCALL
+    $CONFIG --disable CPU_FREQ
+    $CONFIG --disable DRM
+    $CONFIG --disable FB
+    $CONFIG --disable HID
+    $CONFIG --disable IO_URING
+    $CONFIG --disable IPC_NS
+    $CONFIG --disable KEXEC
+    $CONFIG --disable KSM
+    $CONFIG --disable MEMORY_HOTPLUG
+    $CONFIG --disable MPTCP
+    $CONFIG --disable NET_NS
+    $CONFIG --disable NUMA_BALANCING
+    $CONFIG --disable PVPANIC
+    $CONFIG --disable SCHED_AUTOGROUP
+    $CONFIG --disable SCHED_CORE
+    $CONFIG --disable SOUND
+    $CONFIG --disable SWAP
+    $CONFIG --disable TIME_NS
+    $CONFIG --disable TLS
+    $CONFIG --disable USB
+    $CONFIG --disable USER_NS
+    $CONFIG --disable UTS_NS
+    $CONFIG --disable VT
+    $CONFIG --disable WATCHDOG
+    $CONFIG --disable ZRAM
+    $CONFIG --disable ZSWAP
+
     # Disable some other features that make no sense for a VM
     $CONFIG --disable ACPI_BATTERY
     $CONFIG --disable ACPI_THERMAL
     $CONFIG --disable CPU_FREQ
+    $CONFIG --disable EFI_DISABLE_PCI_DMA
     $CONFIG --disable INPUT_MOUSE
+    $CONFIG --disable RESET_ATTACK_MITIGATION
     $CONFIG --disable WIRELESS
     $CONFIG --disable WLAN
 }
